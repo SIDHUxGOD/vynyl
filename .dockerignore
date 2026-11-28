@@ -1,0 +1,11 @@
+node_modules
+.git
+.data
+.backups
+dist
+artifacts/*/dist
+artifacts/*/.env
+.venv
+*.log
+.DS_Store
+Thumbs.db

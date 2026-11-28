@@ -1,0 +1,19 @@
+{
+  "name": "Vynyl",
+  "short_name": "Vynyl",
+  "description": "A clean, personal music streaming app with a vinyl-inspired vibe.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#f59e0b",
+  "orientation": "any",
+  "categories": ["music", "entertainment"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

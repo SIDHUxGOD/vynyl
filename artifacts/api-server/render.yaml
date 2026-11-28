@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: vynyl-api
+    runtime: node
+    region: oregon
+    plan: free
+    buildCommand: |
+      npm install
+      npm run build
+    startCommand: node dist/index.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: YTDLP_DAEMON_URL
+        value: http://vynyl-ytdlp:8080
+
+  # yt-dlp HTTP daemon as separate worker service
+  - type: worker
+    name: vynyl-ytdlp
+    runtime: docker
+    dockerfilePath: ./Dockerfile.ytdlp
+    region: oregon
+    plan: free
+    envVars:
+      - key: PORT
+        value: "8080"

@@ -1,0 +1,23 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Dark background -->
+  <rect width="512" height="512" rx="110" fill="#1a1a2e"/>
+  <!-- Vinyl disc outer -->
+  <circle cx="256" cy="240" r="160" fill="#2a2a3e"/>
+  <!-- Vinyl grooves -->
+  <circle cx="256" cy="240" r="145" fill="none" stroke="#333348" stroke-width="2"/>
+  <circle cx="256" cy="240" r="130" fill="none" stroke="#2d2d42" stroke-width="1.5"/>
+  <circle cx="256" cy="240" r="115" fill="none" stroke="#333348" stroke-width="2"/>
+  <circle cx="256" cy="240" r="100" fill="none" stroke="#2d2d42" stroke-width="1.5"/>
+  <circle cx="256" cy="240" r="85" fill="none" stroke="#333348" stroke-width="2"/>
+  <circle cx="256" cy="240" r="70" fill="none" stroke="#2d2d42" stroke-width="1.5"/>
+  <!-- Orange center label -->
+  <circle cx="256" cy="240" r="50" fill="#e8911e"/>
+  <!-- Center hole -->
+  <circle cx="256" cy="240" r="8" fill="#1a1a2e"/>
+  <!-- Small white disc icon in center -->
+  <circle cx="256" cy="240" r="20" fill="none" stroke="white" stroke-width="3" opacity="0.9"/>
+  <circle cx="256" cy="240" r="6" fill="white" opacity="0.9"/>
+  <!-- Orange play button -->
+  <circle cx="330" cy="310" r="35" fill="#e8911e"/>
+  <polygon points="320,295 320,325 345,310" fill="white"/>
+</svg>
