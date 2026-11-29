@@ -87,8 +87,9 @@ class YTDLPHandler(BaseHTTPRequestHandler):
         pass
 
 def run_server(port=8080):
-    server = HTTPServer(('0.0.0.0', port), YTDLPHandler)
-    print(f"yt-dlp HTTP daemon listening on port {port}", flush=True)
+    host = os.environ.get("HOST", "127.0.0.1")
+    server = HTTPServer((host, port), YTDLPHandler)
+    print(f"yt-dlp HTTP daemon listening on {host}:{port}", flush=True)
     server.serve_forever()
 
 if __name__ == "__main__":
