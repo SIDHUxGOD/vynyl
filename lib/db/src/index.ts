@@ -1,14 +1,30 @@
-import { drizzle } from "drizzle-orm/pglite";
-import { PGlite } from "@electric-sql/pglite";
+import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
+import pg from "pg";
 import path from "path";
 import * as schema from "./schema";
 
-// We store the database locally in the project root
-const dbPath = process.env.DATABASE_DIR || path.resolve(process.cwd(), "../../.data/vynyl-db");
+const databaseUrl = process.env.DATABASE_URL;
 
-const client = new PGlite(dbPath);
+async function createDb() {
+  if (databaseUrl) {
+    const pool = new pg.Pool({
+      connectionString: databaseUrl,
+      ssl: { rejectUnauthorized: false },
+      max: 5,
+    });
+    return drizzlePg(pool, { schema });
+  }
 
-// Create the DB instance
-export const db = drizzle(client, { schema });
+  // Fallback to embedded PGlite only for local dev when DATABASE_URL is unset
+  const { drizzle } = await import("drizzle-orm/pglite");
+  const { PGlite } = await import("@electric-sql/pglite");
+  const dbPath =
+    process.env.DATABASE_DIR ||
+    path.resolve(process.cwd(), "../../.data/vynyl-db");
+  const client = new PGlite(dbPath);
+  return drizzle(client, { schema });
+}
+
+export const db = await createDb();
 
 export * from "./schema";
