@@ -13,7 +13,7 @@ YTDLP_PID=$!
 # Start Node.js Express server on the assigned port (Render assigns PORT, fallback to 10000)
 SERVER_PORT="${PORT:-10000}"
 echo "🚀 Starting Vynyl Web Server on port ${SERVER_PORT}..."
-PORT="${SERVER_PORT}" node --max-old-space-size=256 --max-http-header-size=65536 /app/artifacts/api-server/dist/index.mjs &
+PORT="${SERVER_PORT}" node --max-old-space-size=128 --max-http-header-size=65536 /app/artifacts/api-server/dist/index.mjs &
 NODE_PID=$!
 
 # Trap signals for graceful container shutdown

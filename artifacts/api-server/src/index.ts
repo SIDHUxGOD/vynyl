@@ -1,7 +1,6 @@
 import "dotenv/config";
 import app from "./app";
 import { logger } from "./lib/logger";
-import { warmupYT } from "./routes/ytmusic";
 
 // Process-level crash handlers
 process.on("unhandledRejection", (reason) => {
@@ -33,6 +32,4 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
-  // Warm up the yt-dlp daemon and YTMusic client so first plays are instant
-  void warmupYT();
 });
