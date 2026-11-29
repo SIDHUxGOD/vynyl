@@ -33,9 +33,11 @@ app.use(
     },
   }),
 );
-// Build the allowed-origins list from env (comma-separated) + sensible defaults
+// Build the allowed-origins list from env (comma-separated) + Render external URL
 const ALLOWED_ORIGINS = new Set([
   ...(process.env.ALLOWED_ORIGINS?.split(",").map(s => s.trim()).filter(Boolean) ?? []),
+  ...(process.env.RENDER_EXTERNAL_URL ? [process.env.RENDER_EXTERNAL_URL] : []),
+  "https://vynyl.onrender.com",
 ]);
 app.use(cors({
   credentials: true,
