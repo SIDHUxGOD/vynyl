@@ -1,4 +1,4 @@
-﻿import { createContext, useContext, useState, useRef, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useRef, useEffect, ReactNode } from 'react';
 import { Track, setApiBaseUrl } from '@workspace/api-client-react';
 import {
   initYTPlayer, setYTCallbacks,
@@ -171,13 +171,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const ytProgressIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const lastSkipTimeRef = useRef(0);
   const streamFallbackRef = useRef<number | null>(null);
-  const dismissedRef = useRef(false); // true after dismiss â€” blocks all auto-resume
+  const dismissedRef = useRef(false); // true after dismiss — blocks all auto-resume
 
   // Playback settings from localStorage
   const qualityRef = useRef(usGet<string>(QUALITY_KEY) || "high");
   const privateModeRef = useRef(usGet<string>(PRIVATE_MODE_KEY) === "true");
 
-  // â”€â”€ Recently played persistence â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Recently played persistence ──────────────────────────────────────────────
   useEffect(() => {
     try { usSet(RECENTLY_PLAYED_KEY, recentlyPlayed); } catch {}
     syncRecentlyPlayed(recentlyPlayed);
@@ -192,7 +192,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // YT streaming: map synthetic id -> videoId
   const ytVideoIdMap = useRef<Map<number, string>>(new Map());
 
-  // â”€â”€ HTML Audio element setup â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── HTML Audio element setup ────────────────────────────────────────────────
   useEffect(() => {
     const audio = new Audio();
     audio.preload = 'auto';
@@ -200,7 +200,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     audio.volume = volumeRef.current / 100;
     // NOTE: Audio plays directly to the speakers (no Web Audio graph routing).
     // EQ/normalization/crossfade are intentionally not wired through the graph
-    // anymore â€” routing through createMediaElementSource can silently swallow
+    // anymore — routing through createMediaElementSource can silently swallow
     // audio (suspended AudioContext / autoplay policy), which caused
     // "playing but no sound". Direct output guarantees audibility.
 
@@ -212,7 +212,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const handlePlay = () => { if (!isLoadingTrackRef.current && !isYtModeRef.current) setIsPlaying(true); };
     const handlePause = () => {
       if (!isLoadingTrackRef.current && !isYtModeRef.current) {
-        // Don't desync when browser pauses audio in background — visibilitychange/periodic-resume handles it
+        // Don't desync when browser pauses audio in background � visibilitychange/periodic-resume handles it
         if (document.visibilityState === 'visible') setIsPlaying(false);
       }
     };
@@ -225,7 +225,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const handleError = () => {
       if (!isLoadingTrackRef.current && !isYtModeRef.current) {
         setIsStreamLoading(false);
-        // Don't desync isPlaying on transient errors — periodic resume will retry
+        // Don't desync isPlaying on transient errors � periodic resume will retry
         if (document.visibilityState === 'visible') setIsPlaying(false);
       }
     };
@@ -254,7 +254,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // â”€â”€ YouTube IFrame Player setup â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── YouTube IFrame Player setup ─────────────────────────────────────────────
   useEffect(() => {
     initYTPlayer('yt-player-embed', {
       onReady: () => {
@@ -382,13 +382,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     });
   });
 
-  // â”€â”€ Volume sync â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Volume sync ─────────────────────────────────────────────────────────────
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume / 100;
     ytSetVolume(volume);
   }, [volume]);
 
-  // â”€â”€ Media Session API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Media Session API ───────────────────────────────────────────────────────
   useEffect(() => {
     if (!currentTrack || !('mediaSession' in navigator)) return;
     try {
@@ -423,7 +423,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     try { navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused'; } catch (_) {}
   }, [isPlaying]);
 
-  // Listen for service worker audio-check messages — resume if browser paused audio
+  // Listen for service worker audio-check messages � resume if browser paused audio
   useEffect(() => {
     if (!navigator.serviceWorker) return;
     const handler = (e: MessageEvent) => {
@@ -434,7 +434,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (!isYtModeRef.current) {
         const audio = audioRef.current;
         if (audio && audio.paused && !audio.ended && audio.readyState >= 2 && audio.src) {
-          audio.play().then(() => setIsPlaying(true)).catch(() => {});
+          audio.play().then(() => { setIsPlaying(true); setIsStreamLoading(false); }).catch(() => {});
         }
       }
 
@@ -455,7 +455,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return () => navigator.serviceWorker.removeEventListener('message', handler);
   }, []);
 
-  // â”€â”€ Wake Lock: keep audio playing when screen off / tab backgrounded â”€â”€â”€â”€â”€
+  // ── Wake Lock: keep audio playing when screen off / tab backgrounded ─────
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
 
   async function requestWakeLock() {
@@ -477,7 +477,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return () => releaseWakeLock();
   }, [isPlaying]);
 
-  // â”€â”€ Service Worker keepalive: ping every 30s to prevent browser killing it â”€â”€
+  // ── Service Worker keepalive: ping every 30s to prevent browser killing it ──
   useEffect(() => {
     if (!isPlaying || !navigator.serviceWorker?.controller) return;
     navigator.serviceWorker.controller?.postMessage({ type: "keepalive" });
@@ -565,7 +565,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           if (!audio.paused) {
             setIsPlaying(true);
           } else if (autoplayRef.current) {
-            audio.play().then(() => setIsPlaying(true)).catch(() => {});
+            audio.play().then(() => { setIsPlaying(true); setIsStreamLoading(false); }).catch(() => {});
           }
         }
       }
@@ -598,7 +598,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         const audio = audioRef.current;
         if (audio && !audio.paused && !audio.ended) return;
         if (audio && audio.paused && !audio.ended && audio.readyState >= 2) {
-          audio.play().then(() => setIsPlaying(true)).catch(() => {});
+          audio.play().then(() => { setIsPlaying(true); setIsStreamLoading(false); }).catch(() => {});
         }
       }
 
@@ -626,7 +626,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return audio.play().then(() => {
       setIsPlaying(true);
     }).catch((err) => {
-      // Don't set isPlaying=false here — the error may be transient (e.g. autoplay policy).
+      // Don't set isPlaying=false here � the error may be transient (e.g. autoplay policy).
       // The periodic resume and visibilitychange handler will retry.
       if (import.meta.env.DEV) console.error('[Vynyl] Audio play failed:', err.message);
     });
@@ -701,7 +701,7 @@ playAudioWithFallback().then(() => {
     const isYtTrack = track.id < 0;
 
     if (isYtTrack) {
-      // Step 1: try YTM's own watch-playlist ("Up Next") â€” most accurate similarity
+      // Step 1: try YTM's own watch-playlist ("Up Next") — most accurate similarity
       const videoId = ytVideoIdMap.current.get(track.id) ?? (track as any)._ytVideoId ?? '';
       const exclude = Array.from(ytVideoIdMap.current.values()).join(',');
 
@@ -798,12 +798,12 @@ playAudioWithFallback().then(() => {
       if (!ct || (ct._ytVideoId !== videoId && ct.audioUrl !== `yt:${videoId}`)) return;
       audio.src = u;
       audio.volume = volumeRef.current / 100;
-      audio.play().then(() => setIsPlaying(true)).catch(() => {
+      audio.play().then(() => { setIsPlaying(true); setIsStreamLoading(false); }).catch(() => {
         // Retry once after short delay (browser may block autoplay on first attempt)
         setTimeout(() => {
           const ct2 = currentTrackRef.current;
           if (!ct2 || (ct2._ytVideoId !== videoId && ct2.audioUrl !== `yt:${videoId}`)) return;
-          audio.play().then(() => setIsPlaying(true)).catch(() => { setIsStreamLoading(false); });
+          audio.play().then(() => { setIsPlaying(true); setIsStreamLoading(false); }).catch(() => { setIsStreamLoading(false); });
         }, 500);
       });
     };
@@ -863,12 +863,10 @@ playAudioWithFallback().then(() => {
       isLoadingTrackRef.current = false;
       if (streamFallbackRef.current) { clearTimeout(streamFallbackRef.current); streamFallbackRef.current = null; }
       // If iframe can't start in 8s, fall back to server-resolved stream
-      streamFallbackRef.current = window.setTimeout(() => {
-        if (isYtModeRef.current) playYtViaStream(ytVideoId);
-      }, 8000);
+      streamFallbackRef.current = window.setTimeout(() => { if (isYtModeRef.current) playYtViaStream(ytVideoId); }, 3500);
       ytLoad(ytVideoId);
     } else if (track.audioUrl) {
-      // â”€â”€ Direct audio URL path â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+      // ── Direct audio URL path ───────────────────────────────────────
       isYtModeRef.current = false;
       const audio = audioRef.current;
       if (!audio) { isLoadingTrackRef.current = false; return; }
@@ -888,7 +886,7 @@ playPromise.catch((err) => {
   if (import.meta.env.DEV) console.error('[Vynyl] Audio play failed:', err.message);
 });
     } else {
-      // â”€â”€ YT search fallback for DB tracks with no audioUrl â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+      // ── YT search fallback for DB tracks with no audioUrl ───────────
       isYtModeRef.current = false;
       stopAudio();
       isLoadingTrackRef.current = false;
@@ -948,7 +946,7 @@ playPromise.catch((err) => {
       fetch(`/api/tracks/${track.id}/play`, { method: 'POST' }).catch(() => {});
     }
 
-    // â”€â”€ Prefetch next tracks' stream URLs in background â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Prefetch next tracks' stream URLs in background ────────────────────
     try {
       const q = queueRef.current;
       const idx = q.findIndex(t => t.id === track.id);
@@ -1026,7 +1024,7 @@ if (e.code === 'Space') {
     syncSettings({ autoplay: val });
   };
 
-  // â”€â”€ Playback settings functions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Playback settings functions ──────────────────────────────────────────
   const updatePrivateMode = (enabled: boolean) => {
     privateModeRef.current = enabled;
   };

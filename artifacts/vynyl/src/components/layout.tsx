@@ -203,13 +203,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
           )}
         </AnimatePresence>
 
-        {/* Page content */}
+        {/* Page content with smooth switching animation */}
         <div id="main-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-hide pb-32 md:pb-24">
           <motion.div
             key={location}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.15 }}
+            initial={{ opacity: 0, y: 12, scale: 0.992 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            style={{ willChange: "transform, opacity" }}
             className="max-w-7xl mx-auto p-4 md:p-8"
           >
             {children}

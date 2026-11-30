@@ -147,7 +147,12 @@ export function setYTCallbacks(cbs: YTCallbacks) {
 /** Load and auto-play a video. Safe to call before onReady — will queue and play once ready. */
 export function ytLoad(videoId: string) {
   if (_player && _playerReady) {
-    _player.loadVideoById(videoId);
+    try {
+      _player.loadVideoById(videoId);
+      _player.playVideo();
+    } catch {
+      try { _player.loadVideoById(videoId); } catch {}
+    }
   } else {
     // Queue it — will fire when initYTPlayer's onReady runs
     _pendingVideoId = videoId;

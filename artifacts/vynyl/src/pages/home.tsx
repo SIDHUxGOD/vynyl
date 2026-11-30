@@ -533,28 +533,37 @@ function DailyMixCard({ mix, tracks }: {
 }
 
 // Artist radio card
-function ArtistRadioCard({ artistName, artworkUrl, tracks }: { artistName: string; artworkUrl?: string | null; tracks: YtTrackMeta[] }) {
+function ArtistRadioCard({ artistName, artworkUrl, tracks, isSuggested }: { artistName: string; artworkUrl?: string | null; tracks: YtTrackMeta[]; isSuggested?: boolean }) {
   const { playYtTrack } = usePlayer();
   return (
     <motion.div
-      whileHover={{ y: -3 }}
-      transition={{ duration: 0.15 }}
-      className="relative flex-shrink-0 w-40 rounded-xl overflow-hidden cursor-pointer group shadow-lg hover:shadow-xl"
-      style={{ height: 160 }}
+      whileHover={{ y: -4, scale: 1.02 }}
+      transition={{ duration: 0.16 }}
+      className="relative flex-shrink-0 w-40 rounded-2xl overflow-hidden cursor-pointer group shadow-lg hover:shadow-2xl border border-white/[0.08] hover:border-white/20 transition-all"
+      style={{ height: 165 }}
       onClick={() => tracks.length > 0 && playYtTrack(tracks[0], tracks)}
     >
       <div className="absolute inset-0">
-        {artworkUrl ? <img src={artworkUrl} referrerPolicy="no-referrer" onError={handleArtworkError} data-artwork-seed={artistName} style={{ background: generateGradient(artistName) }} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" /> : <div className="w-full h-full" style={{ background: generateGradient(artistName) }} />}
+        {artworkUrl ? <img src={artworkUrl} referrerPolicy="no-referrer" onError={handleArtworkError} data-artwork-seed={artistName} style={{ background: generateGradient(artistName) }} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-108" loading="eager" decoding="async" /> : <div className="w-full h-full" style={{ background: generateGradient(artistName) }} />}
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-transparent" />
       </div>
-      <div className="absolute inset-0 flex flex-col justify-end p-3">
-        <div className="text-[9px] font-black uppercase tracking-[0.18em] text-primary/75 mb-0.5">Radio</div>
-        <div className="text-[13px] font-black text-white leading-tight">{artistName}</div>
-        <div className="text-[10px] text-white/40 mt-0.5">{tracks.length} songs</div>
+      {isSuggested && (
+        <div className="absolute top-2.5 right-2.5 z-10">
+          <span className="px-2 py-0.5 rounded-full text-[8.5px] font-black uppercase tracking-wider bg-primary/25 text-primary border border-primary/35 backdrop-blur-md shadow-md">
+            Suggested
+          </span>
+        </div>
+      )}
+      <div className="absolute inset-0 flex flex-col justify-end p-3.5">
+        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/80 mb-0.5">Artist Radio</div>
+        <div className="text-[13.5px] font-black text-white leading-tight tracking-tight truncate">{artistName}</div>
+        <div className="text-[10px] text-white/50 mt-0.5 font-medium">{tracks.length} songs</div>
       </div>
-      <div className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-primary flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-xl">
-        <Radio className="w-3.5 h-3.5 text-primary-foreground" />
-      </div>
+      {!isSuggested && (
+        <div className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-primary flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-xl">
+          <Radio className="w-3.5 h-3.5 text-primary-foreground" />
+        </div>
+      )}
     </motion.div>
   );
 }
@@ -1156,6 +1165,8 @@ export default function Home() {
           data.topCharts?.forEach((t: YtTrackMeta) => seenVideoIds.current.add(t.videoId));
           data.newReleases?.forEach((t: YtTrackMeta) => seenVideoIds.current.add(t.videoId));
           Object.values(data.genreMixes ?? {}).forEach((arr: YtTrackMeta[]) => arr.forEach(t => seenVideoIds.current.add(t.videoId)));
+          if (data.rising && data.rising.length >= 4) prefetchedRef.current.push(data.rising);
+          if (data.rediscover && data.rediscover.length >= 4) prefetchedRef.current.push(data.rediscover);
         }
       })
       .catch(() => {})
@@ -1423,25 +1434,76 @@ export default function Home() {
   const topCharts = feed?.topCharts ?? [];
   const newReleases = feed?.newReleases ?? [];
   const genreMixes = feed?.genreMixes ?? {};
+  const cleanStr = (s: string) => (s || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   const artistSections = useMemo(() => {
     return Object.entries(genreMixes).map(([name, tracks]) => {
-      const target = name.toLowerCase().trim();
+      const target = cleanStr(name);
+      const tokens = target.split(" ").filter(Boolean);
       const filtered = tracks.filter(t => {
-        const art = (t.artistName || "").toLowerCase().trim();
-        const title = (t.title || "").toLowerCase().trim();
-        if (art.includes(target) || target.includes(art)) return true;
-        if (title.includes(target)) return true;
-        const tokens = target.split(/\s+/).filter(tok => tok.length >= 3);
-        if (tokens.length > 0) {
-          if (tokens.every(tok => art.includes(tok) || title.includes(tok))) return true;
-          if (tokens.some(tok => tok.length >= 4 && art.includes(tok))) return true;
+        const art = cleanStr(t.artistName || "");
+        const title = cleanStr(t.title || "");
+        if (!target || (!art && !title)) return false;
+        const targetRegex = new RegExp(`\\b${target.replace(/\\s+/g, "\\\\s+")}\\b`, "i");
+        if (targetRegex.test(art) || targetRegex.test(title)) return true;
+        if (tokens.length > 1) {
+          return tokens.every(tok => new RegExp(`\\b${tok}\\b`, "i").test(art)) ||
+                 tokens.every(tok => new RegExp(`\\b${tok}\\b`, "i").test(title));
+        } else if (tokens.length === 1 && tokens[0].length >= 3) {
+          return new RegExp(`\\b${tokens[0]}\\b`, "i").test(art) || new RegExp(`\\b${tokens[0]}\\b`, "i").test(title);
         }
         return false;
       });
       return [name, filtered] as [string, YtTrackMeta[]];
     }).filter(([, t]) => t.length > 0);
   }, [genreMixes]);
-  const artistRadios = useMemo(() => artistSections.map(([name, tracks]) => ({ name, artworkUrl: tracks[0]?.artworkUrl ?? null, tracks })), [artistSections]);
+
+  const artistRadios = useMemo(() => {
+    const list = artistSections.map(([name, tracks]) => ({
+      name,
+      artworkUrl: tracks[0]?.artworkUrl ?? null,
+      tracks,
+      isSuggested: false,
+    }));
+
+    // If user has 1 or 2 artists, enrich Artist Radio with suggested popular artists
+    if (list.length <= 2) {
+      const existingNames = new Set(list.map(a => cleanStr(a.name)));
+      // Check other artist mixes in genreMixes
+      Object.entries(genreMixes).forEach(([name, tracks]) => {
+        if (!existingNames.has(cleanStr(name)) && tracks.length >= 2 && list.length < 5) {
+          existingNames.add(cleanStr(name));
+          list.push({
+            name,
+            artworkUrl: tracks[0]?.artworkUrl ?? null,
+            tracks,
+            isSuggested: true,
+          });
+        }
+      });
+
+      // If still fewer than 4, extract popular artists from trending tracks
+      if (list.length < 4 && trending.length > 0) {
+        const trendingArtists = new Map<string, YtTrackMeta[]>();
+        trending.forEach(t => {
+          if (t.artistName && !existingNames.has(cleanStr(t.artistName))) {
+            const arr = trendingArtists.get(t.artistName) || [];
+            arr.push(t);
+            trendingArtists.set(t.artistName, arr);
+          }
+        });
+        for (const [artName, artTracks] of trendingArtists.entries()) {
+          if (list.length >= 5) break;
+          list.push({
+            name: artName,
+            artworkUrl: artTracks[0]?.artworkUrl ?? null,
+            tracks: artTracks,
+            isSuggested: true,
+          });
+        }
+      }
+    }
+    return list;
+  }, [artistSections, genreMixes, trending]);
 
   const quickPicks = useMemo(() => {
     const pool = [...trending];
@@ -1496,7 +1558,15 @@ export default function Home() {
   const userMoods = useMemo(() => getMoodsForLanguages(userLanguages), [userLanguages]);
   const likedArtistNames = useMemo(() => [...new Set(likedYtList.map(t => t.artistName).filter(Boolean))].slice(0, 5), [likedYtList]);
   const searchHistory = useMemo(() => { try { return JSON.parse(usGetRaw("vynyl_recent_searches") ?? "[]") as string[]; } catch { return []; } }, []);
-  const dailyMixes = useMemo(() => getDailyMixes(userLanguages, likedArtistNames, searchHistory), [userLanguages, likedArtistNames, searchHistory]);
+  const [dailyMixNonce, setDailyMixNonce] = useState(0);
+  const dailyMixes = useMemo(() => {
+    const base = getDailyMixes(userLanguages, likedArtistNames, searchHistory);
+    if (dailyMixNonce > 0 && base.length > 0) {
+      const offset = dailyMixNonce % base.length;
+      return [...base.slice(offset), ...base.slice(0, offset)];
+    }
+    return base;
+  }, [userLanguages, likedArtistNames, searchHistory, dailyMixNonce]);
   const genrePills = useMemo(() => getGenrePills(userLanguages), [userLanguages]);
 
   const shuffleAndPlay = (tracks: YtTrackMeta[]) => {
@@ -1521,6 +1591,7 @@ export default function Home() {
   // Define refreshFeed — always fetches completely fresh data
   refreshFeedRef.current = async () => {
     if (feedLoading) return;
+    setDailyMixNonce(n => n + 1);
     setFeedLoading(true);
     // Scroll to top immediately
     const scrollEl = document.getElementById("main-scroll-container");
@@ -1550,6 +1621,8 @@ export default function Home() {
         data.topCharts?.forEach((t: YtTrackMeta) => seenVideoIds.current.add(t.videoId));
         data.newReleases?.forEach((t: YtTrackMeta) => seenVideoIds.current.add(t.videoId));
         Object.values(data.genreMixes ?? {}).forEach((arr: YtTrackMeta[]) => arr.forEach(t => seenVideoIds.current.add(t.videoId)));
+        if (data.rising && data.rising.length >= 4) prefetchedRef.current.push(data.rising);
+        if (data.rediscover && data.rediscover.length >= 4) prefetchedRef.current.push(data.rediscover);
       }
     } catch {}
     // Fetch fresh personalized feed
@@ -1661,92 +1734,30 @@ export default function Home() {
         </Carousel>
       </motion.div>
 
-      {/* ── GREETING ─────────────────────────────────────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32 }} className="pt-2">
-        <div className="relative rounded-3xl overflow-hidden p-4 sm:p-6" style={{ background: "linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%)", border: "1px solid rgba(255,255,255,0.04)" }}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/30">
-                  {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
-                </span>
-              </div>
-              <h1 className="text-base sm:text-[30px] font-black tracking-tight leading-tight text-white drop-shadow-sm flex items-center gap-2 mb-1.5 min-w-0 break-words">
-                <span className="truncate block sm:inline">{userName ? `Hey ${userName}` : "Welcome back"}</span>
-                <motion.span
-                  key={greetEmoji}
-                  initial={{ scale: 0, rotate: -20 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 15, delay: 0.2 }}
-                  className="text-lg sm:text-[22px] drop-shadow-md inline-block flex-shrink-0"
-                >
-                  {greetEmoji}
-                </motion.span>
-              </h1>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-black uppercase tracking-[0.2em] text-primary/90">{greetText}</span>
-                <span className="w-1 h-1 rounded-full bg-primary/40" />
-                <span className="text-[12px] font-medium text-white/45">{greetSub}</span>
-              </div>
-              {userLanguages.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 mt-3">
-                  {userLanguages.map(lang => (
-                    <span key={lang} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest text-primary/70 border border-primary/15" style={{ background: "hsl(35 92% 52% / 0.06)" }}>
-                      {lang}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-            {/* Desktop refresh button */}
-            <button
-              onClick={() => refreshFeedRef.current()}
-              className="hidden sm:flex items-center justify-center w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.06] transition-all duration-200 flex-shrink-0 mt-1"
-              title="Refresh feed"
-            >
-              <RefreshCw className="w-4 h-4 text-white/50" />
-            </button>
-            {userName && (
-              <motion.div
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: "spring", stiffness: 300, damping: 20, delay: 0.15 }}
-                className="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center text-lg font-black text-primary-foreground shadow-[0_0_20px_hsl(35 92% 52% / 0.3)] bg-gradient-to-br from-primary to-primary/60 border border-white/10 ring-2 ring-primary/20 overflow-hidden"
-              >
-                {avatarUrl
-                  ? <img src={avatarUrl} className="w-full h-full object-cover" alt="Profile" />
-                  : userName.charAt(0).toUpperCase()}
-              </motion.div>
-            )}
-          </div>
-        </div>
-      </motion.div>
-
-      {/* ── FEATURED HERO CAROUSEL ────────────────────────────────────────────────── */}
+      {/* ── FEATURED HERO CAROUSEL (Trending cards right after Tune Your Vibe) ────────────────── */}
       {trending.length > 0 && (
         <motion.div
           initial={{ opacity: 0, scale: 0.975 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.42, delay: 0.06 }}
-          className="-mx-4 sm:mx-0 overflow-hidden"
+          className="-mx-4 sm:mx-0 overflow-hidden pt-1"
         >
           <Carousel gap={16}>
             {trending.slice(0, 10).map((track, idx) => (
               <div 
                 key={`hero-${track.videoId}-${idx}`}
-                className="relative rounded-2xl overflow-hidden cursor-pointer group shadow-2xl flex-shrink-0"
-                style={{ height: 170, width: "calc(100vw - 3rem)", maxWidth: "850px", marginLeft: idx === 0 ? "16px" : 0 }}
+                className="relative rounded-2xl overflow-hidden cursor-pointer group shadow-2xl flex-shrink-0 border border-white/[0.08]"
+                style={{ height: 170, width: "calc(100vw - 3rem)", maxWidth: "850px", marginLeft: idx === 0 ? "16px" : 0, background: generateGradient(track.title) }}
                 onClick={() => playYtTrack(track, trending)}
               >
                 {/* Ambient blur background */}
                 {track.artworkUrl && (
                   <div className="absolute inset-0 scale-110">
-                    <img src={track.artworkUrl} referrerPolicy="no-referrer" onError={handleArtworkError} data-artwork-seed={track.title} className="w-full h-full object-cover blur-3xl opacity-50" />
+                    <img src={track.artworkUrl} referrerPolicy="no-referrer" onError={handleArtworkError} data-artwork-seed={track.title} loading="eager" decoding="async" className="w-full h-full object-cover blur-3xl opacity-50" />
                   </div>
                 )}
                 {/* Dark gradient overlay */}
                 <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-black/20" />
-                {!track.artworkUrl && <div className="absolute inset-0" style={{ background: generateGradient(track.title) }} />}
 
                 {/* Vinyl + artwork — right side */}
                 <div className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 flex items-center">
@@ -1759,9 +1770,9 @@ export default function Home() {
                       <div key={r} className="absolute inset-0 rounded-full border border-white/[0.03]" style={{ margin: r }} />
                     ))}
                   </div>
-                  <div className="relative w-[80px] h-[80px] sm:w-[130px] sm:h-[130px] rounded-lg sm:rounded-xl overflow-hidden shadow-2xl shadow-black/70 ring-1 ring-white/15 z-10 transition-transform duration-500 group-hover:scale-[1.03]">
+                  <div className="relative w-[80px] h-[80px] sm:w-[130px] sm:h-[130px] rounded-lg sm:rounded-xl overflow-hidden shadow-2xl shadow-black/70 ring-1 ring-white/15 z-10 transition-transform duration-500 group-hover:scale-[1.03]" style={{ background: generateGradient(track.title) }}>
                     {track.artworkUrl
-                      ? <img src={track.artworkUrl} referrerPolicy="no-referrer" onError={handleArtworkError} data-artwork-seed={track.title} style={{ background: generateGradient(track.title) }} className="w-full h-full object-cover" />
+                      ? <img src={track.artworkUrl} referrerPolicy="no-referrer" onError={handleArtworkError} data-artwork-seed={track.title} loading="eager" decoding="async" className="w-full h-full object-cover" />
                       : <div className="w-full h-full" style={{ background: generateGradient(track.title) }} />
                     }
                   </div>
@@ -1793,11 +1804,11 @@ export default function Home() {
         </motion.div>
       )}
 
-      {/* ── DAILY MIXES ──────────────────────────────────────────────────── */}
+      {/* ── DAILY MIXES (Right after Trending cards, updates on refresh) ──────────────────── */}
       <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, delay: 0.12 }}>
         <SectionHeader title="Daily Mixes" subtitle="Curated for this moment" icon={Disc3} accent="text-primary" />
         <Carousel gap={10}>
-          {dailyMixes.map((mix, i) => <DailyMixCard key={`${mix.title}-${i}`} mix={mix} tracks={trending.slice(i * 2, i * 2 + 4)} />)}
+          {dailyMixes.map((mix, i) => <DailyMixCard key={`${mix.title}-${i}-${dailyMixNonce}`} mix={mix} tracks={trending.slice(((i + dailyMixNonce) * 2) % Math.max(1, trending.length), (((i + dailyMixNonce) * 2) % Math.max(1, trending.length)) + 4)} />)}
         </Carousel>
       </motion.section>
 
@@ -1965,42 +1976,44 @@ export default function Home() {
         </Carousel>
       </motion.section>
 
-      <SectionDivider icon={DiscAlbum} />
-
       {/* ── NEW RELEASES (Updated to Visual Cards) ───────────────────────── */}
       {newReleases.length > 0 && (
-        <motion.section
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-30px" }}
-          transition={{ duration: 0.3 }}
-        >
-          <SectionHeader title="New Releases" subtitle="Fresh drops from your scene" icon={DiscAlbum} accent="text-violet-400" badge="NEW" />
-          <Carousel gap={12}>
-            {newReleases.map(t => (
-              <NewReleaseCard key={t.videoId} track={t} queue={newReleases} />
-            ))}
-          </Carousel>
-        </motion.section>
+        <>
+          <SectionDivider icon={DiscAlbum} />
+          <motion.section
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-30px" }}
+            transition={{ duration: 0.3 }}
+          >
+            <SectionHeader title="New Releases" subtitle="Fresh drops from your scene" icon={DiscAlbum} accent="text-violet-400" badge="NEW" />
+            <Carousel gap={12}>
+              {newReleases.map(t => (
+                <NewReleaseCard key={t.videoId} track={t} queue={newReleases} />
+              ))}
+            </Carousel>
+          </motion.section>
+        </>
       )}
-
-      <SectionDivider />
 
       {/* ── ARTIST RADIO ─────────────────────────────────────────────────── */}
       {artistRadios.length > 0 && (
-        <motion.section
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-30px" }}
-          transition={{ duration: 0.3 }}
-        >
-          <SectionHeader title="Artist Radio" subtitle="Stations built around your favourites" icon={Radio} accent="text-orange-400" />
-          <Carousel gap={10}>
-            {artistRadios.map(({ name, artworkUrl, tracks }) => (
-              <ArtistRadioCard key={name} artistName={name} artworkUrl={artworkUrl} tracks={tracks} />
-            ))}
-          </Carousel>
-        </motion.section>
+        <>
+          <SectionDivider />
+          <motion.section
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-30px" }}
+            transition={{ duration: 0.3 }}
+          >
+            <SectionHeader title="Artist Radio" subtitle="Stations built around your favourites" icon={Radio} accent="text-orange-400" />
+            <Carousel gap={10}>
+              {artistRadios.map(({ name, artworkUrl, tracks, isSuggested }) => (
+                <ArtistRadioCard key={name} artistName={name} artworkUrl={artworkUrl} tracks={tracks} isSuggested={isSuggested} />
+              ))}
+            </Carousel>
+          </motion.section>
+        </>
       )}
 
       {/* ── ARTIST MIXES ─────────────────────────────────────────────────── */}

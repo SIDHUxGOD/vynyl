@@ -141,22 +141,38 @@ function toTrack(r: { videoId: string; name: string; artist: { name: string; art
   };
 }
 
+function cleanArtistStr(s: string): string {
+  return (s || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+}
+
 function isTrackByArtist(t: YtTrackMeta, targetArtist: string): boolean {
   if (!targetArtist || !t) return false;
-  const target = targetArtist.toLowerCase().trim();
-  const artist = (t.artistName || "").toLowerCase().trim();
-  const title = (t.title || "").toLowerCase().trim();
+  const target = cleanArtistStr(targetArtist);
+  const artist = cleanArtistStr(t.artistName || "");
+  const title = cleanArtistStr(t.title || "");
 
-  // Direct substring match
-  if (artist.includes(target) || target.includes(artist)) return true;
-  if (title.includes(target)) return true;
+  if (!target || (!artist && !title)) return false;
 
-  // Split into tokens of length >= 3 (e.g., "diljit", "dosanjh")
-  const tokens = target.split(/\s+/).filter(tok => tok.length >= 3);
-  if (tokens.length > 0) {
-    if (tokens.every(tok => artist.includes(tok) || title.includes(tok))) return true;
-    if (tokens.some(tok => tok.length >= 4 && artist.includes(tok))) return true;
+  // 1. Direct exact whole-phrase match in artist or title
+  const targetRegex = new RegExp(`\\b${target.replace(/\s+/g, "\\s+")}\\b`, "i");
+  if (targetRegex.test(artist) || targetRegex.test(title)) return true;
+
+  // 2. Multi-word target (e.g. "AP Dhillon", "Diljit Dosanjh", "Sidhu Moose Wala")
+  // ALL tokens MUST match as whole words. E.g. "ap" AND "dhillon" must both be present.
+  // This strictly rejects "Arjan Dhillon" because "ap" is missing.
+  const tokens = target.split(" ").filter(Boolean);
+  if (tokens.length > 1) {
+    const artistTokensMatch = tokens.every(tok => new RegExp(`\\b${tok}\\b`, "i").test(artist));
+    if (artistTokensMatch) return true;
+
+    const titleTokensMatch = tokens.every(tok => new RegExp(`\\b${tok}\\b`, "i").test(title));
+    if (titleTokensMatch) return true;
+  } else if (tokens.length === 1 && tokens[0].length >= 3) {
+    // 3. Single-word target (e.g., "Drake", "Shubh", "Eminem")
+    const singleRegex = new RegExp(`\\b${tokens[0]}\\b`, "i");
+    if (singleRegex.test(artist) || singleRegex.test(title)) return true;
   }
+
   return false;
 }
 
