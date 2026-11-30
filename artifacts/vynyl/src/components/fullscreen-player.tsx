@@ -947,6 +947,60 @@ export function FullscreenPlayer() {
     e.stopPropagation();
   }, []);
 
+  // Sync mobile status bar theme-color with the fullscreen player background
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    if (!currentTrack || !isExpanded || !isPlayerVisible) {
+      meta.setAttribute("content", "#0f0f0f");
+      return;
+    }
+
+    let cancelled = false;
+    const setColor = (hex: string) => {
+      if (!cancelled) meta.setAttribute("content", hex);
+    };
+
+    if (!currentTrack.artworkUrl) {
+      setColor("#0a0a0a");
+      return;
+    }
+
+    setColor("#0a0a0a");
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.referrerPolicy = "no-referrer";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 4;
+        canvas.height = 4;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, 4, 4);
+        const data = ctx.getImageData(0, 0, 4, 1).data;
+        let r = 0, g = 0, b = 0;
+        for (let i = 0; i < 16; i += 4) {
+          r += data[i];
+          g += data[i + 1];
+          b += data[i + 2];
+        }
+        // Dim by 0.5 to match ArtworkBackground's brightness(0.6) + overlay
+        const scale = 0.5 / 4;
+        const toHex = (n: number) => Math.min(255, Math.round(n * scale)).toString(16).padStart(2, "0");
+        setColor(`#${toHex(r)}${toHex(g)}${toHex(b)}`);
+      } catch {
+        setColor("#0a0a0a");
+      }
+    };
+    img.src = currentTrack.artworkUrl;
+
+    return () => {
+      cancelled = true;
+      meta.setAttribute("content", "#0f0f0f");
+    };
+  }, [currentTrack?.id, currentTrack?.artworkUrl, isExpanded, isPlayerVisible]);
+
   if (!currentTrack || !isExpanded || !isPlayerVisible) return null;
 
   const mobileArtSize = typeof window !== "undefined" ? Math.min(window.innerWidth - 64, 320) : 280;
