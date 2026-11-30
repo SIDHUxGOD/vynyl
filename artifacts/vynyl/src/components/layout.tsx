@@ -108,18 +108,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 return (
                   <Link key={item.href} href={item.href}
                     onClick={() => {
-                      // Double-tap Discover while already on it triggers a refresh
                       if (item.href === "/") handleDiscoverTap();
                     }}
                     className={cn(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200",
+                      "relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150",
                       active
-                        ? "bg-primary/12 text-primary shadow-sm"
+                        ? "text-white"
                         : "text-muted-foreground hover:text-foreground hover:bg-white/5"
                     )}>
-                    <item.icon className={cn("w-4 h-4 flex-shrink-0", active && "text-primary")} />
-                    {item.label}
-                    {active && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />}
+                    {active && (
+                      <motion.div
+                        layoutId="desktopNavActivePill"
+                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl liquid-glass-pill"
+                      />
+                    )}
+                    <item.icon className={cn("relative z-10 w-4 h-4 flex-shrink-0", active && "text-primary")} />
+                    <span className="relative z-10">{item.label}</span>
+                    {active && <div className="relative z-10 ml-auto w-1.5 h-1.5 rounded-full bg-primary" />}
                   </Link>
                 );
               })}
@@ -206,18 +212,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Page content with transitions */}
         <div id="main-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-hide pb-32 md:pb-24">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={location}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.28, ease: [0.25, 0.4, 0.25, 1] }}
-              className="max-w-7xl mx-auto p-4 md:p-8"
-            >
-              {children}
-            </motion.div>
-          </AnimatePresence>
+          <motion.div
+            key={location}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+            style={{ willChange: "transform, opacity" }}
+            className="max-w-7xl mx-auto p-4 md:p-8"
+          >
+            {children}
+          </motion.div>
         </div>
 
         {/* Desktop mini-player (absolute at bottom) */}
@@ -229,55 +233,67 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* ─── MOBILE BOTTOM NAV ─────────────────────────────────────────────────── */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 pb-safe pointer-events-none">
         <div className="mx-4 mb-4 pointer-events-auto">
-          <div className="rounded-[28px] border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.8)] px-2 py-2 glass-heavy">
-            <div className="flex items-center justify-between gap-1">
+          <div className="rounded-[28px] px-2 py-2 liquid-glass">
+            <div className="flex items-center justify-between gap-1 relative">
               {navItems.map(item => {
                 const active = location === item.href || (item.href !== "/" && location.startsWith(item.href));
+                const inner = (
+                  <motion.div
+                    whileTap={{ scale: 0.92 }}
+                    className={cn(
+                      "relative flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-full transition-colors duration-200 w-full",
+                      active ? "text-white" : "text-white/55 hover:text-white"
+                    )}
+                  >
+                    {active && (
+                      <motion.div
+                        layoutId="mobileNavActivePill"
+                        transition={{ type: "spring", stiffness: 420, damping: 32, mass: 0.8 }}
+                        className="absolute inset-0 rounded-full liquid-glass-pill"
+                        style={{ willChange: "transform" }}
+                      />
+                    )}
+                    <motion.div
+                      animate={{ scale: active ? 1.08 : 1 }}
+                      transition={{ type: "spring", stiffness: 450, damping: 28 }}
+                      className="relative z-10 flex items-center justify-center"
+                    >
+                      <item.icon className={cn("w-5 h-5", active && "text-primary drop-shadow-[0_0_8px_rgba(245,158,11,0.5)]")} strokeWidth={active ? 2.4 : 2} />
+                    </motion.div>
+                    {active && (
+                      <motion.span
+                        initial={{ opacity: 0, width: 0 }}
+                        animate={{ opacity: 1, width: "auto" }}
+                        transition={{ duration: 0.16, ease: "easeOut" }}
+                        className="relative z-10 text-[13px] font-bold tracking-wide overflow-hidden whitespace-nowrap"
+                      >
+                        {item.label}
+                      </motion.span>
+                    )}
+                  </motion.div>
+                );
+
                 if (item.href === "/") {
-                  // Discover button: handle double-tap on home, navigate elsewhere
                   return (
                     <button
                       key={item.href}
                       onClick={() => {
-                        if (location === "/") {
-                          handleDiscoverTap();
-                        } else {
-                          navigate("/");
-                        }
+                        if (location === "/") handleDiscoverTap();
+                        else navigate("/");
                       }}
-                      className={cn("flex items-center justify-center transition-all duration-300", active ? "flex-[1.3]" : "flex-1")}>
-                    <div 
-                      className={cn(
-                        "flex items-center justify-center gap-2 px-3 py-2.5 rounded-full transition-all duration-300",
-                        active ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30" : "text-white/50 hover:text-white hover:bg-white/5"
-                      )}
+                      className={cn("flex items-center justify-center transition-[flex] duration-200", active ? "flex-[1.35]" : "flex-1")}
                     >
-                      <item.icon className={cn("w-5 h-5", active ? "fill-current" : "")} strokeWidth={active ? 2.5 : 2} />
-                      {active && (
-                        <span className="text-[13px] font-bold tracking-wide overflow-hidden whitespace-nowrap">
-                          {item.label}
-                        </span>
-                      )}
-                    </div>
+                      {inner}
                     </button>
                   );
                 }
                 return (
-                  <Link key={item.href} href={item.href}
-                    className={cn("flex items-center justify-center transition-all duration-300", active ? "flex-[1.3]" : "flex-1")}>
-                    <div 
-                      className={cn(
-                        "flex items-center justify-center gap-2 px-3 py-2.5 rounded-full transition-all duration-300",
-                        active ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30" : "text-white/50 hover:text-white hover:bg-white/5"
-                      )}
-                    >
-                      <item.icon className={cn("w-5 h-5", active ? "fill-current" : "")} strokeWidth={active ? 2.5 : 2} />
-                      {active && (
-                        <span className="text-[13px] font-bold tracking-wide overflow-hidden whitespace-nowrap">
-                          {item.label}
-                        </span>
-                      )}
-                    </div>
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn("flex items-center justify-center transition-[flex] duration-200", active ? "flex-[1.35]" : "flex-1")}
+                  >
+                    {inner}
                   </Link>
                 );
               })}

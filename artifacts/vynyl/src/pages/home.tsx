@@ -889,8 +889,7 @@ function ListeningStatsCard({ recentCount, topArtist, likedCount }: { recentCoun
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
       className="rounded-2xl border border-white/[0.06] overflow-hidden"
       style={{ background: "rgba(255,255,255,0.015)" }}
@@ -933,7 +932,7 @@ function ArtistSpotlightCard({ artistName, artworkUrl, tracks, onPlay }: {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.98 }}
-      whileInView={{ opacity: 1, scale: 1 }}
+      animate={{ opacity: 1, scale: 1 }}
       viewport={{ once: true, margin: "-30px" }}
       transition={{ duration: 0.5 }}
       className="relative rounded-3xl overflow-hidden cursor-pointer group shadow-2xl"
@@ -1808,8 +1807,7 @@ export default function Home() {
       {/* ── GENRE PILLS ──────────────────────────────────────────────────── */}
       <motion.section
         initial={{ opacity: 0, y: 8 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
+        animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
       >
         <SectionHeader title="Play by Vibe" subtitle="Instant mood playlists" icon={Sparkles} accent="text-violet-400" />
@@ -1824,7 +1822,7 @@ export default function Home() {
       {recentYt.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-30px" }}
           transition={{ duration: 0.3 }}
         >
@@ -1841,7 +1839,7 @@ export default function Home() {
       {likedYtList.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-30px" }}
           transition={{ duration: 0.3 }}
         >
@@ -1865,8 +1863,7 @@ export default function Home() {
               <motion.div
                 key={t.videoId}
                 initial={{ opacity: 0, y: 6 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25, delay: i * 0.03 }}
                 whileHover={{ x: 3 }}
                 onClick={() => playYtTrack(t, likedYtList)}
@@ -1909,7 +1906,7 @@ export default function Home() {
       {topCharts.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-30px" }}
           transition={{ duration: 0.3 }}
         >
@@ -1941,7 +1938,7 @@ export default function Home() {
       {/* ── MOODS & MOMENTS ──────────────────────────────────────────────── */}
       <motion.section
         initial={{ opacity: 0, y: 10 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        animate={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-30px" }}
         transition={{ duration: 0.3 }}
       >
@@ -1957,7 +1954,7 @@ export default function Home() {
       {newReleases.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-30px" }}
           transition={{ duration: 0.3 }}
         >
@@ -1976,7 +1973,7 @@ export default function Home() {
       {artistRadios.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-30px" }}
           transition={{ duration: 0.3 }}
         >
@@ -1994,7 +1991,7 @@ export default function Home() {
         <motion.section
           key={name}
           initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-30px" }}
           transition={{ duration: 0.3, delay: i * 0.03 }}
         >
@@ -2019,7 +2016,7 @@ export default function Home() {
       {quickPicks.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-30px" }}
           transition={{ duration: 0.3 }}
         >
@@ -2043,7 +2040,7 @@ export default function Home() {
       {personalizedFeed?.forYou && personalizedFeed.forYou.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-30px" }}
           transition={{ duration: 0.3 }}
         >
@@ -2063,7 +2060,7 @@ export default function Home() {
       {personalizedFeed?.trendingForYou && personalizedFeed.trendingForYou.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-30px" }}
           transition={{ duration: 0.3 }}
         >
@@ -2083,7 +2080,7 @@ export default function Home() {
       {personalizedFeed?.newReleases && personalizedFeed.newReleases.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-30px" }}
           transition={{ duration: 0.3 }}
         >
@@ -2103,7 +2100,7 @@ export default function Home() {
       {personalizedFeed?.moodMix && personalizedFeed.moodMix.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-30px" }}
           transition={{ duration: 0.3 }}
         >
@@ -2123,7 +2120,7 @@ export default function Home() {
       {personalizedFeed?.rediscover && personalizedFeed.rediscover.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-30px" }}
           transition={{ duration: 0.3 }}
         >
@@ -2143,7 +2140,7 @@ export default function Home() {
       {personalizedFeed?.rising && personalizedFeed.rising.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-30px" }}
           transition={{ duration: 0.3 }}
         >

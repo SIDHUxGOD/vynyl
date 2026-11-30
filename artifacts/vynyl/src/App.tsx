@@ -85,6 +85,13 @@ function AppRoutes() {
     if (prefs?.artists?.length) params.set("artists", prefs.artists.join(","));
     if (prefs?.languages?.length) params.set("languages", prefs.languages.join(","));
     preloadHomeFeed(params);
+    // Preload main tab chunks so Discover/Search/Library/Profile switch instantly
+    void Promise.all([
+      import("@/pages/home"),
+      import("@/pages/search"),
+      import("@/pages/library"),
+      import("@/pages/profile"),
+    ]);
 
     // Start analytics session
     startSession();
