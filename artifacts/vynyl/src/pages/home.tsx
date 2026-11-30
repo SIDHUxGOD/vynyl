@@ -182,18 +182,22 @@ function SectionHeader({
   badge?: string; action?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between mb-4">
+    <div className="flex items-center justify-between mb-3.5 px-0.5">
       <div>
-        <div className="flex items-center gap-2">
-          {Icon && <Icon className={cn("w-4 h-4 flex-shrink-0", accent)} />}
-          <h2 className="text-[15px] font-black tracking-tight text-foreground">{title}</h2>
+        <div className="flex items-center gap-2.5">
+          {Icon && (
+            <div className="w-7 h-7 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center shadow-inner">
+              <Icon className={cn("w-3.5 h-3.5 flex-shrink-0", accent)} />
+            </div>
+          )}
+          <h2 className="text-base sm:text-[17px] font-black tracking-tight text-white">{title}</h2>
           {badge && (
-            <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-primary/15 text-primary border border-primary/20">
+            <span className="px-2 py-0.5 rounded-full text-[8.5px] font-extrabold uppercase tracking-widest bg-primary/15 text-primary border border-primary/25">
               {badge}
             </span>
           )}
         </div>
-        {subtitle && <p className="text-[11px] text-muted-foreground/45 mt-0.5 ml-6 leading-none">{subtitle}</p>}
+        {subtitle && <p className="text-[11.5px] text-white/45 mt-1 leading-none font-medium ml-9.5">{subtitle}</p>}
       </div>
       {action}
     </div>
@@ -204,48 +208,48 @@ function SectionHeader({
 // Cards & Rows
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Square tile for carousel
+// Premium card tile for carousel
 function SongTile({ track, queue }: { track: YtTrackMeta; queue: YtTrackMeta[] }) {
   const { playYtTrack, addToQueue, currentTrack, isPlaying } = usePlayer();
   const isActive = (currentTrack as any)?._ytVideoId === track.videoId;
   const ctxHandlers = useContextMenuHandlers({ kind: "yt" as const, meta: track, queue });
   return (
     <motion.div
-      whileHover={{ y: -4, scale: 1.02 }}
-      transition={{ duration: 0.15, ease: "easeOut" }}
-      className="relative flex-shrink-0 w-36 rounded-xl overflow-hidden cursor-pointer group shadow-md hover:shadow-2xl hover:shadow-black/60"
+      whileHover={{ y: -5, scale: 1.02 }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
+      className="relative flex-shrink-0 w-36 sm:w-40 rounded-2xl overflow-hidden cursor-pointer group shadow-lg hover:shadow-2xl hover:shadow-black/70 border border-white/[0.08] hover:border-white/20 transition-all"
       style={{ aspectRatio: "1/1" }}
       onClick={() => playYtTrack(track, queue)}
       {...ctxHandlers}
     >
       <div className="absolute inset-0">
         {track.artworkUrl
-          ? <img src={track.artworkUrl} referrerPolicy="no-referrer" onError={handleArtworkError} data-artwork-seed={track.title} style={{ background: generateGradient(track.title) }} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+          ? <img src={track.artworkUrl} referrerPolicy="no-referrer" onError={handleArtworkError} data-artwork-seed={track.title} style={{ background: generateGradient(track.title) }} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-108" />
           : <div className="w-full h-full" style={{ background: generateGradient(track.title) }} />
         }
-        <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/10 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 to-transparent" />
       </div>
-      <div className={cn("absolute inset-0 flex items-center justify-center transition-opacity duration-200", isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
-        <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center shadow-2xl shadow-primary/50">
-          {isActive && isPlaying ? <Pause className="w-3.5 h-3.5 fill-current text-primary-foreground" /> : <Play className="w-3.5 h-3.5 fill-current text-primary-foreground ml-0.5" />}
+      <div className={cn("absolute inset-0 flex items-center justify-center transition-all duration-300", isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-hover:scale-105")}>
+        <div className="w-11 h-11 rounded-full bg-primary flex items-center justify-center shadow-xl shadow-primary/50 border border-white/20">
+          {isActive && isPlaying ? <Pause className="w-4 h-4 fill-current text-primary-foreground" /> : <Play className="w-4 h-4 fill-current text-primary-foreground ml-0.5" />}
         </div>
       </div>
-      <div className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
+      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
         <button onClick={e => { e.stopPropagation(); addToQueue(track); }}
-          className="w-6 h-6 rounded-full bg-black/75 flex items-center justify-center text-white/65 hover:text-primary">
-          <ListEnd className="w-2.5 h-2.5" />
+          className="w-7 h-7 rounded-full bg-black/80 backdrop-blur-md border border-white/10 flex items-center justify-center text-white/70 hover:text-primary transition-colors">
+          <ListEnd className="w-3 h-3" />
         </button>
       </div>
       {isActive && isPlaying && (
-        <div className="absolute top-2 left-2 flex items-end gap-[2px]">
-          <div className="w-[2px] h-[6px] rounded-full bg-primary animate-bar-1" />
-          <div className="w-[2px] h-[10px] rounded-full bg-primary animate-bar-2" />
-          <div className="w-[2px] h-[5px] rounded-full bg-primary animate-bar-3" />
+        <div className="absolute top-2.5 left-2.5 flex items-end gap-[2px] bg-black/60 backdrop-blur-sm px-1.5 py-1 rounded-md border border-white/10">
+          <div className="w-[2px] h-[7px] rounded-full bg-primary animate-bar-1" />
+          <div className="w-[2px] h-[11px] rounded-full bg-primary animate-bar-2" />
+          <div className="w-[2px] h-[6px] rounded-full bg-primary animate-bar-3" />
         </div>
       )}
-      <div className="absolute bottom-0 inset-x-0 p-2.5">
-        <div className={cn("text-xs font-bold text-white truncate leading-tight", isActive && "text-primary")}>{track.title}</div>
-        <div className="text-[10px] text-white/50 truncate mt-0.5">{track.artistName}</div>
+      <div className="absolute bottom-0 inset-x-0 p-3">
+        <div className={cn("text-[12.5px] font-bold text-white truncate leading-snug tracking-tight", isActive && "text-primary")}>{track.title}</div>
+        <div className="text-[10.5px] text-white/55 truncate mt-0.5 font-medium">{track.artistName}</div>
       </div>
     </motion.div>
   );
@@ -1216,7 +1220,7 @@ export default function Home() {
       })
       .catch(() => {})
       .finally(() => setPersonalizedLoading(false));
-  }, [userLanguages.join(","), likedYtList.length, recentlyPlayed.length]);
+  }, [userLanguages.join(",")]);
 
   // Seed artists: user prefs → liked YT artists → recently played artists → search history
   const seedArtistsPool = useMemo(() => {
@@ -1397,15 +1401,6 @@ export default function Home() {
     }
   }, []);
 
-  const lastArtistRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!currentTrack) return;
-    const a = currentTrack.artistName;
-    if (!a || a === lastArtistRef.current) return;
-    lastArtistRef.current = a;
-    setTimeout(() => fetchMoreDiscover(a), 1200);
-  }, [currentTrack?.id]);
-
   // Genre pill handler
   const handleGenrePlay = useCallback(async (genre: Genre) => {
     try {
@@ -1417,11 +1412,9 @@ export default function Home() {
     } catch {}
   }, [playYtTrack]);
 
-  // Tune Your Vibe mood pill — sets the feed filter AND starts playing the mood instantly
+  // Tune Your Vibe mood pill — sets the feed filter
   const handleMoodSelect = useCallback(async (mood: Mood) => {
     setActiveMood(mood);
-    // User choice — feed updates automatically via useEffect below
-    // No auto-play; user decides when to play a track
   }, [activeMood]);
 
   // Derived data
@@ -1430,7 +1423,24 @@ export default function Home() {
   const topCharts = feed?.topCharts ?? [];
   const newReleases = feed?.newReleases ?? [];
   const genreMixes = feed?.genreMixes ?? {};
-  const artistSections = Object.entries(genreMixes).filter(([, t]) => t.length > 0);
+  const artistSections = useMemo(() => {
+    return Object.entries(genreMixes).map(([name, tracks]) => {
+      const target = name.toLowerCase().trim();
+      const filtered = tracks.filter(t => {
+        const art = (t.artistName || "").toLowerCase().trim();
+        const title = (t.title || "").toLowerCase().trim();
+        if (art.includes(target) || target.includes(art)) return true;
+        if (title.includes(target)) return true;
+        const tokens = target.split(/\s+/).filter(tok => tok.length >= 3);
+        if (tokens.length > 0) {
+          if (tokens.every(tok => art.includes(tok) || title.includes(tok))) return true;
+          if (tokens.some(tok => tok.length >= 4 && art.includes(tok))) return true;
+        }
+        return false;
+      });
+      return [name, filtered] as [string, YtTrackMeta[]];
+    }).filter(([, t]) => t.length > 0);
+  }, [genreMixes]);
   const artistRadios = useMemo(() => artistSections.map(([name, tracks]) => ({ name, artworkUrl: tracks[0]?.artworkUrl ?? null, tracks })), [artistSections]);
 
   const quickPicks = useMemo(() => {
@@ -1439,6 +1449,13 @@ export default function Home() {
     const seen = new Set<string>();
     return pool.filter(t => { if (seen.has(t.videoId)) return false; seen.add(t.videoId); return true; }).slice(0, 8);
   }, [trending, genreMixes]);
+
+  const forYouTracks = useMemo(() => (personalizedFeed?.forYou && personalizedFeed.forYou.length > 0) ? personalizedFeed.forYou : (feed?.forYou ?? []), [personalizedFeed?.forYou, feed?.forYou]);
+  const trendingForYouTracks = useMemo(() => (personalizedFeed?.trendingForYou && personalizedFeed.trendingForYou.length > 0) ? personalizedFeed.trendingForYou : (feed?.trendingForYou ?? []), [personalizedFeed?.trendingForYou, feed?.trendingForYou]);
+  const newReleasesTracks = useMemo(() => (personalizedFeed?.newReleases && personalizedFeed.newReleases.length > 0) ? personalizedFeed.newReleases : (feed?.newReleases ?? []), [personalizedFeed?.newReleases, feed?.newReleases]);
+  const moodMixTracks = useMemo(() => (personalizedFeed?.moodMix && personalizedFeed.moodMix.length > 0) ? personalizedFeed.moodMix : (feed?.moodMix ?? []), [personalizedFeed?.moodMix, feed?.moodMix]);
+  const rediscoverTracks = useMemo(() => (personalizedFeed?.rediscover && personalizedFeed.rediscover.length > 0) ? personalizedFeed.rediscover : (feed?.rediscover ?? []), [personalizedFeed?.rediscover, feed?.rediscover]);
+  const risingTracks = useMemo(() => (personalizedFeed?.rising && personalizedFeed.rising.length > 0) ? personalizedFeed.rising : (feed?.rising ?? []), [personalizedFeed?.rising, feed?.rising]);
 
   const recentYt = useMemo(() => {
     const seen = new Set<string>();
@@ -2029,15 +2046,9 @@ export default function Home() {
 
       {/* ─────────────────────────────────────────────────────────────────── */}
       {/* ── PERSONALIZED DAILY FEED ──────────────────────────────────────── */}
-      {personalizedLoading && !personalizedFeed && (
-        <div className="flex items-center gap-2.5 py-6 justify-center">
-          <div className="w-4 h-4 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
-          <p className="text-[11px] text-muted-foreground/35">Building your daily mix…</p>
-        </div>
-      )}
 
       {/* For You — personalized mix based on listening taste */}
-      {personalizedFeed?.forYou && personalizedFeed.forYou.length > 0 && (
+      {forYouTracks.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -2051,13 +2062,13 @@ export default function Home() {
             accent="text-violet-400"
           />
           <Carousel gap={10}>
-            {personalizedFeed.forYou.map(t => <SongTile key={t.videoId} track={t} queue={personalizedFeed.forYou} />)}
+            {forYouTracks.map(t => <SongTile key={t.videoId} track={t} queue={forYouTracks} />)}
           </Carousel>
         </motion.section>
       )}
 
       {/* Trending for You — trending tracks weighted by user's taste */}
-      {personalizedFeed?.trendingForYou && personalizedFeed.trendingForYou.length > 0 && (
+      {trendingForYouTracks.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -2071,13 +2082,13 @@ export default function Home() {
             accent="text-orange-400"
           />
           <Carousel gap={10}>
-            {personalizedFeed.trendingForYou.map(t => <SongTile key={t.videoId} track={t} queue={personalizedFeed.trendingForYou} />)}
+            {trendingForYouTracks.map(t => <SongTile key={t.videoId} track={t} queue={trendingForYouTracks} />)}
           </Carousel>
         </motion.section>
       )}
 
       {/* New Releases — fresh tracks in user's preferred languages */}
-      {personalizedFeed?.newReleases && personalizedFeed.newReleases.length > 0 && (
+      {newReleasesTracks.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -2091,13 +2102,13 @@ export default function Home() {
             accent="text-red-400"
           />
           <Carousel gap={10}>
-            {personalizedFeed.newReleases.map(t => <SongTile key={t.videoId} track={t} queue={personalizedFeed.newReleases} />)}
+            {newReleasesTracks.map(t => <SongTile key={t.videoId} track={t} queue={newReleasesTracks} />)}
           </Carousel>
         </motion.section>
       )}
 
       {/* Mood Mix — time-of-day appropriate tracks */}
-      {personalizedFeed?.moodMix && personalizedFeed.moodMix.length > 0 && (
+      {moodMixTracks.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -2111,13 +2122,13 @@ export default function Home() {
             accent="text-sky-400"
           />
           <Carousel gap={10}>
-            {personalizedFeed.moodMix.map(t => <SongTile key={t.videoId} track={t} queue={personalizedFeed.moodMix} />)}
+            {moodMixTracks.map(t => <SongTile key={t.videoId} track={t} queue={moodMixTracks} />)}
           </Carousel>
         </motion.section>
       )}
 
       {/* Rediscover — deeper cuts from favorite artists */}
-      {personalizedFeed?.rediscover && personalizedFeed.rediscover.length > 0 && (
+      {rediscoverTracks.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -2131,13 +2142,13 @@ export default function Home() {
             accent="text-emerald-400"
           />
           <Carousel gap={10}>
-            {personalizedFeed.rediscover.map(t => <SongTile key={t.videoId} track={t} queue={personalizedFeed.rediscover} />)}
+            {rediscoverTracks.map(t => <SongTile key={t.videoId} track={t} queue={rediscoverTracks} />)}
           </Carousel>
         </motion.section>
       )}
 
       {/* Rising Picks — discovery / lesser-known tracks */}
-      {personalizedFeed?.rising && personalizedFeed.rising.length > 0 && (
+      {risingTracks.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -2151,7 +2162,7 @@ export default function Home() {
             accent="text-yellow-400"
           />
           <Carousel gap={10}>
-            {personalizedFeed.rising.map(t => <SongTile key={t.videoId} track={t} queue={personalizedFeed.rising} />)}
+            {risingTracks.map(t => <SongTile key={t.videoId} track={t} queue={risingTracks} />)}
           </Carousel>
         </motion.section>
       )}

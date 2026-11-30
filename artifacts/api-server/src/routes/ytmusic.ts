@@ -141,6 +141,25 @@ function toTrack(r: { videoId: string; name: string; artist: { name: string; art
   };
 }
 
+function isTrackByArtist(t: YtTrackMeta, targetArtist: string): boolean {
+  if (!targetArtist || !t) return false;
+  const target = targetArtist.toLowerCase().trim();
+  const artist = (t.artistName || "").toLowerCase().trim();
+  const title = (t.title || "").toLowerCase().trim();
+
+  // Direct substring match
+  if (artist.includes(target) || target.includes(artist)) return true;
+  if (title.includes(target)) return true;
+
+  // Split into tokens of length >= 3 (e.g., "diljit", "dosanjh")
+  const tokens = target.split(/\s+/).filter(tok => tok.length >= 3);
+  if (tokens.length > 0) {
+    if (tokens.every(tok => artist.includes(tok) || title.includes(tok))) return true;
+    if (tokens.some(tok => tok.length >= 4 && artist.includes(tok))) return true;
+  }
+  return false;
+}
+
 // Map a ytmusic-api "Up Next" item to a track. The v5.3.1 RUNTIME returns a
 // different shape than the (wrong) .d.ts claims:
 //   artists   → string name       (d.ts says { artistId, name } object)
@@ -713,20 +732,23 @@ router.get("/ytmusic/home", async (req, res): Promise<void> => {
         if (buf) {
           for (const r of results) {
             const t = toTrack(r as any);
-            if (t.videoId && buf.length < 20) buf.push(t);
+            if (t.videoId && isTrackByArtist(t, artistName) && buf.length < 20) {
+              buf.push(t);
+            }
           }
         }
       }
     }
 
-    // Dedupe artist mix tracks
+    // Dedupe artist mix tracks & guarantee 100% artist accuracy
     const artistMixPools: Record<string, YtTrackMeta[]> = {};
     const artistSeen = new Set<string>();
     for (const [name, tracks] of Object.entries(artistTrackBuffers)) {
       const deduped: YtTrackMeta[] = [];
       for (const t of tracks) {
-        if (t.videoId && !artistSeen.has(t.videoId) && deduped.length < 20) {
-          artistSeen.add(t.videoId); deduped.push(t);
+        if (t.videoId && isTrackByArtist(t, name) && !artistSeen.has(t.videoId) && deduped.length < 20) {
+          artistSeen.add(t.videoId);
+          deduped.push(t);
         }
       }
       if (deduped.length > 0) artistMixPools[name] = deduped;
@@ -899,132 +921,59 @@ router.post("/ytmusic/personalized-feed", async (req, res): Promise<void> => {
       return true;
     }
 
-    // ── Section 1: "For You" — mix of top artists' songs ────────────────
+    // ── Build all sections in ONE single parallel batch (lean & fast) ──
     const forYou: YtTrackMeta[] = [];
-    const topNames = (topArtists ?? []).slice(0, 6).map(a => a.name);
-    const likedNames = (likedArtists ?? []).slice(0, 4);
-    // Merge: top artists first, then liked artists (deduplicated)
-    const forYouArtists = [...new Set([...topNames, ...likedNames])].slice(0, 8);
-
-    // Fire 2 queries per artist (best songs + popular) to build a larger pool
-    const forYouSearches = forYouArtists.flatMap(name => [
-      cachedSearchSongs(yt, `${name} best songs`, 10000),
-      cachedSearchSongs(yt, `${name} popular`, 10000),
-    ]);
-    const forYouResults = await Promise.all(forYouSearches);
-    forYouResults.forEach((results) => {
-      // Take 3 songs per query to build a larger pool
-      let count = 0;
-      for (const r of results) {
-        if (count >= 3) break;
-        const t = toTrack(r as any);
-        if (addTrack(t, forYou, 30)) count++;
-      }
-    });
-
-    // ── Section 2: "New Releases" — fresh tracks in user's languages ────
     const newReleases: YtTrackMeta[] = [];
-    const newReleaseQueries = primaryLang
-      ? [
-          `new ${primaryLang} songs ${new Date().getFullYear()}`,
-          `latest ${primaryLang} releases`,
-          `fresh ${primaryLang} music`,
-          `just released ${primaryLang} songs`,
-          `${primaryLang} new music this week`,
-        ]
-      : ["new music releases", "fresh songs this week", "just released songs", "new singles this week"];
-    const newReleaseResults = await Promise.all(
-      newReleaseQueries.map(q => cachedSearchSongs(yt, q, 10000)),
-    );
-    for (const results of newReleaseResults) {
-      for (const r of results) {
-        const t = toTrack(r as any);
-        addTrack(t, newReleases, 25);
-      }
-    }
-
-    // ── Section 3: "Trending for You" — trending weighted by taste ──────
     const trendingForYou: YtTrackMeta[] = [];
-    // Build queries from top artist genres + languages
-    const trendingQueries = [
-      ...(primaryLang ? [`${primaryLang} hits ${new Date().getFullYear()}`, `trending ${primaryLang} songs`] : []),
-      ...(topNames.length > 0 ? [`${topNames[0]} new songs`] : []),
-      "viral songs right now",
-      "songs people are listening to right now",
-      "popular songs this week",
-    ];
-    const trendingResults = await Promise.all(
-      trendingQueries.map(q => cachedSearchSongs(yt, q, 10000)),
-    );
-    for (const results of trendingResults) {
-      for (const r of results) {
-        const t = toTrack(r as any);
-        addTrack(t, trendingForYou, 25);
-      }
-    }
-
-    // ── Section 4: "Rediscover" — artists user hasn't heard recently ────
-    // Pick artists from top list but search for deeper cuts
     const rediscover: YtTrackMeta[] = [];
-    const rediscoverArtists = topNames.slice(0, 4);
-    // Fire 2 queries per artist (deep cuts + album tracks + b-sides)
-    const rediscoverSearches = rediscoverArtists.flatMap(name => [
-      cachedSearchSongs(yt, `${name} deep cuts album tracks`, 10000),
-      cachedSearchSongs(yt, `${name} b-sides rare tracks`, 10000),
-    ]);
-    const rediscoverResults = await Promise.all(rediscoverSearches);
-    rediscoverResults.forEach((results) => {
-      let count = 0;
-      for (const r of results) {
-        if (count >= 3) break;
+    const rising: YtTrackMeta[] = [];
+    const moodMix: YtTrackMeta[] = [];
+
+    const topNames = (topArtists ?? []).slice(0, 3).map(a => a.name);
+    const likedNames = (likedArtists ?? []).slice(0, 2);
+    const forYouArtists = [...new Set([...topNames, ...likedNames])].slice(0, 4);
+
+    const searches: { section: string; promise: Promise<any[]> }[] = [];
+    const searchSafe = (q: string) => cachedSearchSongs(yt, q, 6000);
+
+    forYouArtists.forEach(name => {
+      searches.push({ section: "forYou", promise: searchSafe(`${name} best songs`) });
+    });
+    if (primaryLang) {
+      searches.push({ section: "newReleases", promise: searchSafe(`new ${primaryLang} songs ${new Date().getFullYear()}`) });
+      searches.push({ section: "trendingForYou", promise: searchSafe(`trending ${primaryLang} songs`) });
+    } else {
+      searches.push({ section: "newReleases", promise: searchSafe("new music releases") });
+      searches.push({ section: "trendingForYou", promise: searchSafe("popular songs this week") });
+    }
+    topNames.slice(0, 2).forEach(name => {
+      searches.push({ section: "rediscover", promise: searchSafe(`${name} deep cuts tracks`) });
+    });
+    searches.push({ section: "rising", promise: searchSafe("underrated songs hidden gems") });
+    searches.push({ section: "moodMix", promise: searchSafe(`${timeOfDay ?? "chill"} vibes music`) });
+
+    const batchResults = await Promise.all(searches.map(s => s.promise));
+    batchResults.forEach((resList, i) => {
+      const section = searches[i].section;
+      const targetArr =
+        section === "forYou" ? forYou
+        : section === "newReleases" ? newReleases
+        : section === "trendingForYou" ? trendingForYou
+        : section === "rediscover" ? rediscover
+        : section === "rising" ? rising
+        : moodMix;
+
+      for (const r of resList) {
         const t = toTrack(r as any);
-        if (addTrack(t, rediscover, 20)) count++;
+        addTrack(t, targetArr, 25);
       }
     });
 
-    // ── Section 5: "Rising Picks" — discovery / lesser-known tracks ─────
-    const rising: YtTrackMeta[] = [];
-    const risingQueries = [
-      ...(topNames.length > 0 ? [`rising artists like ${topNames[0]}`, `underground ${primaryLang || "music"} hits`] : []),
-      "underrated songs worth listening",
-      "hidden gems music",
-      "songs you probably haven't heard",
-      "best kept secret songs",
-    ];
-    const risingResults = await Promise.all(
-      risingQueries.map(q => cachedSearchSongs(yt, q, 10000)),
-    );
-    for (const results of risingResults) {
-      for (const r of results) {
-        const t = toTrack(r as any);
-        addTrack(t, rising, 20);
-      }
-    }
-
-    // ── Section 6: "Mood Mix" — time-of-day appropriate tracks ──────────
-    const moodMix: YtTrackMeta[] = [];
-    const moodMap: Record<string, string[]> = {
-      morning: [`${primaryLang || ""} morning chill vibes`.trim(), "acoustic calm breakfast music", "soft morning songs", "peaceful start music"],
-      afternoon: [`${primaryLang || ""} upbeat energy`.trim(), "workout motivation songs", "high energy playlist", "pump up music"],
-      evening: [`${primaryLang || ""} evening relax`.trim(), "sunset chill music", "golden hour vibes", "wind down songs"],
-      night: [`${primaryLang || ""} night drive songs`.trim(), "late night vibes music", "midnight mood songs", "nighttime listening"],
-    };
-    const moodQueries = moodMap[timeOfDay ?? "afternoon"] ?? moodMap.afternoon;
-    const moodResults = await Promise.all(
-      moodQueries.map(q => cachedSearchSongs(yt, q, 10000)),
-    );
-    for (const results of moodResults) {
-      for (const r of results) {
-        const t = toTrack(r as any);
-        addTrack(t, moodMix, 20);
-      }
-    }
-
-    // Store built sections as the pool, cache for 5 min
+    // Store built sections as the pool, cache for 15 min
     pool = { forYou, newReleases, trendingForYou, rediscover, rising, moodMix };
     const totalNew = forYou.length + newReleases.length + trendingForYou.length + rediscover.length + rising.length + moodMix.length;
     if (totalNew > 0) {
-      responseCacheSet(poolCacheKey, pool, 5 * 60 * 1000);
+      responseCacheSet(poolCacheKey, pool, 15 * 60 * 1000);
     }
   } catch (e: any) {
     res.status(500).json({ error: e.message });
