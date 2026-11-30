@@ -1219,20 +1219,6 @@ export default function Home() {
       .finally(() => setPersonalizedLoading(false));
   }, [userLanguages.join(","), likedYtList.length, recentlyPlayed.length]);
 
-  // Prefetch stream URLs for top 5 trending tracks (reduce daemon queue)
-  useEffect(() => {
-    if (!feed?.trending?.length) return;
-    const ids = feed.trending.slice(0, 5).map(t => t.videoId).filter(Boolean);
-    if (ids.length > 0) {
-      fetch("/api/ytmusic/prefetch", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoIds: ids }),
-      }).catch(() => {});
-    }
-  }, [feed?.trending]);
-
-
   // Seed artists: user prefs → liked YT artists → recently played artists → search history
   const seedArtistsPool = useMemo(() => {
     const pools: string[][] = [];
@@ -1828,7 +1814,7 @@ export default function Home() {
       >
         <SectionHeader title="Play by Vibe" subtitle="Instant mood playlists" icon={Sparkles} accent="text-violet-400" />
         <Carousel gap={8}>
-          {[...genrePills, ...genrePills, ...genrePills].map((genre, i) => (
+          {genrePills.map((genre, i) => (
             <GenrePill key={`${genre.label}-${i}`} genre={genre} onClick={() => handleGenrePlay(genre)} />
           ))}
         </Carousel>

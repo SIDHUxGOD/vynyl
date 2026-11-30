@@ -554,54 +554,34 @@ router.get("/ytmusic/home", async (req, res): Promise<void> => {
       return tracks;
     }
 
-    // ── Build ALL search queries upfront, fire them ALL in parallel ──
+    // ── Build lean search queries upfront to avoid YouTube throttling ──
     const trendingQueries: string[] = [];
     const topChartsQueries: string[] = [];
-    const forYouArtistNames = allKnownArtists.slice(0, 8);
+    const forYouArtistNames = allKnownArtists.slice(0, 3);
     const newReleaseQueries: string[] = [];
     const trendingForYouQueries: string[] = [];
-    const rediscoverArtistNames = userArtists.slice(0, 4);
+    const rediscoverArtistNames = userArtists.slice(0, 2);
     const risingQueries: string[] = [];
     const moodQueries: string[] = [];
 
-    // Trending: use specific "new/viral" queries, not old chart queries
     if (primaryLang) {
-      trendingQueries.push(
-        `${primaryLang} trending songs this week`,
-        `new ${primaryLang} songs released this week`,
-        `${primaryLang} viral songs right now`,
-        `${primaryLang} songs blowing up`,
-      );
-      topChartsQueries.push(
-        `${primaryLang} top 50 songs this week`,
-        `${primaryLang} most played songs right now`,
-        `${primaryLang} biggest hits right now`,
-        `${primaryLang} chart toppers this week`,
-      );
-      newReleaseQueries.push(
-        `new ${primaryLang} songs released this week`,
-        `brand new ${primaryLang} songs just released`,
-        `${primaryLang} new music this week ${year}`,
-        `${primaryLang} fresh releases this week`,
-      );
+      trendingQueries.push(`${primaryLang} trending songs ${year}`);
+      topChartsQueries.push(`${primaryLang} top hits ${year}`);
+      newReleaseQueries.push(`new ${primaryLang} songs ${year}`);
       trendingForYouQueries.push(`${primaryLang} hits ${month} ${year}`);
       risingQueries.push(`underground ${primaryLang} hits`);
-      moodQueries.push(`${timeOfDay} ${primaryLang} songs`, `${timeOfDay} ${primaryLang} music playlist`);
+      moodQueries.push(`${timeOfDay} ${primaryLang} songs`);
+    } else {
+      trendingQueries.push(`trending songs ${year}`);
+      topChartsQueries.push(`top 50 songs ${year}`);
+      newReleaseQueries.push(`new music releases ${year}`);
+      trendingForYouQueries.push(`viral songs ${dayOfWeek}`);
+      risingQueries.push("indie hidden gems music");
+      moodQueries.push(`${timeOfDay} vibes songs`);
     }
-    userArtists.slice(0, 3).forEach(name => {
-      trendingQueries.push(`${name} new songs ${year}`, `${name} latest release`);
-      topChartsQueries.push(`${name} most popular songs`, `${name} greatest hits`);
-      newReleaseQueries.push(`${name} new song ${year}`, `${name} just released`);
-    });
-    trendingQueries.push(`trending songs this week ${year}`);
-    topChartsQueries.push(`top 50 songs this week`);
-
     if (userArtists.length > 0) {
-      trendingForYouQueries.push(`${userArtists[0]} similar artists songs`, `${userArtists[0]} style music ${year}`);
+      trendingQueries.push(`${userArtists[0]} latest songs ${year}`);
     }
-    trendingForYouQueries.push(`viral songs ${dayOfWeek}`, `songs people are listening to right now`);
-    risingQueries.push("hidden gems music", "underrated songs worth listening");
-    moodQueries.push(`${timeOfDay} vibes songs`, `${timeOfDay} mood music`);
     if (mood) moodQueries.push(`${mood} ${primaryLang || "english"} songs`);
 
     // Collect ALL search promises with labels
@@ -626,8 +606,8 @@ router.get("/ytmusic/home", async (req, res): Promise<void> => {
       : Promise.resolve([] as YtTrackMeta[]);
 
     // Also fire search queries as supplement/fallback
-    // Each search has a 12s timeout so rate-limited calls fail fast instead of hanging
-    const searchSongsSafe = (q: string) => cachedSearchSongs(yt, q, 12000);
+    // Each search has a 6s timeout so rate-limited calls fail fast instead of hanging
+    const searchSongsSafe = (q: string) => cachedSearchSongs(yt, q, 6000);
     trendingQueries.forEach(q => allSearches.push({ label: "trending", promise: searchSongsSafe(q) }));
     topChartsQueries.forEach(q => allSearches.push({ label: "topCharts", promise: searchSongsSafe(q) }));
     forYouArtistNames.forEach(name => allSearches.push({ label: "forYou", promise: searchSongsSafe(`${name} best songs`) }));
@@ -636,9 +616,8 @@ router.get("/ytmusic/home", async (req, res): Promise<void> => {
     rediscoverArtistNames.forEach(name => allSearches.push({ label: "rediscover", promise: searchSongsSafe(`${name} deep cuts album tracks`) }));
     risingQueries.forEach(q => allSearches.push({ label: "rising", promise: searchSongsSafe(q) }));
     moodQueries.forEach(q => allSearches.push({ label: "moodMix", promise: searchSongsSafe(q) }));
-    userArtists.forEach(name => {
+    userArtists.slice(0, 3).forEach(name => {
       allSearches.push({ label: `artist:${name}`, promise: searchSongsSafe(`${name} best songs`) });
-      allSearches.push({ label: `artist:${name}`, promise: searchSongsSafe(`${name} popular`) });
     });
 
     // FIRE ALL IN PARALLEL (searches + playlists)
@@ -772,7 +751,7 @@ router.get("/ytmusic/home", async (req, res): Promise<void> => {
     const totalNew = trendingPool.length + topChartsPool.length + forYouPool.length + newReleasesPool.length
       + trendingForYouPool.length + rediscoverPool.length + risingPool.length + moodMixPool.length;
     if (totalNew >= 10 || !cachedPool) {
-      responseCacheSet(poolCacheKey, pool, 10 * 60 * 1000);
+      responseCacheSet(poolCacheKey, pool, 30 * 60 * 1000);
     } else {
       console.log(`[HOME] New pool nearly empty (${totalNew} tracks) — reusing cached pool`);
       pool = cachedPool;

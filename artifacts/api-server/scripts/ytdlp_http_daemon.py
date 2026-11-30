@@ -59,19 +59,20 @@ class YTDLPHandler(BaseHTTPRequestHandler):
 
     def resolve_stream(self, video_id: str, quality: str) -> str:
         format_str = QUALITY_FORMATS.get(quality, QUALITY_FORMATS["high"])
-        yt_url = f"https://music.youtube.com/watch?v={video_id}"
+        yt_url = f"https://www.youtube.com/watch?v={video_id}"
         
-        # Use yt-dlp to get direct stream URL
+        # Use android_vr/ios player clients so cloud IPs don't fail player response extraction
         cmd = [
             "yt-dlp",
             "-f", format_str,
             "-g",  # Get URL only
             "--no-check-certificates",
             "--no-warnings",
+            "--extractor-args", "youtube:player_client=android_vr,ios,web",
             yt_url
         ]
         
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
         
         if result.returncode != 0:
             raise Exception(f"yt-dlp failed: {result.stderr}")
