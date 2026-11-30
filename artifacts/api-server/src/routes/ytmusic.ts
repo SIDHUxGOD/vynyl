@@ -48,10 +48,15 @@ async function getYT(): Promise<YTMusic> {
   if (_yt) return _yt;
   if (_ytInit) return _ytInit;
   _ytInit = (async () => {
-    const yt = new YTMusic();
-    await yt.initialize();
-    _yt = yt;
-    return yt;
+    try {
+      const yt = new YTMusic();
+      await yt.initialize();
+      _yt = yt;
+      return yt;
+    } catch (err) {
+      _ytInit = null;
+      throw err;
+    }
   })();
   return _ytInit;
 }
@@ -622,20 +627,20 @@ router.get("/ytmusic/home", async (req, res): Promise<void> => {
     // Collect ALL search promises with labels
     const allSearches: { label: string; promise: Promise<any[]> }[] = [];
 
-    // Trending: try playlist first, search as supplement
-    const trendingPlaylistIds = (primaryLang && TRENDING_PLAYLISTS[primaryLang]) || [];
+    // Trending: try playlist first, search as supplement (fallback to English/global if no language)
+    const trendingPlaylistIds = (primaryLang && TRENDING_PLAYLISTS[primaryLang]) || TRENDING_PLAYLISTS["English"];
     const trendingPlaylistPromise = trendingPlaylistIds.length > 0
       ? fetchFromPlaylists(trendingPlaylistIds, 40).catch(() => [] as YtTrackMeta[])
       : Promise.resolve([] as YtTrackMeta[]);
 
     // TopCharts: try playlist first, search as supplement
-    const topChartsPlaylistIds = (primaryLang && CHART_PLAYLISTS[primaryLang]) || [];
+    const topChartsPlaylistIds = (primaryLang && CHART_PLAYLISTS[primaryLang]) || CHART_PLAYLISTS["English"];
     const topChartsPlaylistPromise = topChartsPlaylistIds.length > 0
       ? fetchFromPlaylists(topChartsPlaylistIds, 40).catch(() => [] as YtTrackMeta[])
       : Promise.resolve([] as YtTrackMeta[]);
 
     // New Releases: try official new music playlists first
-    const newMusicPlaylistIds = (primaryLang && NEW_MUSIC_PLAYLISTS[primaryLang]) || [];
+    const newMusicPlaylistIds = (primaryLang && NEW_MUSIC_PLAYLISTS[primaryLang]) || NEW_MUSIC_PLAYLISTS["English"];
     const newMusicPlaylistPromise = newMusicPlaylistIds.length > 0
       ? fetchFromPlaylists(newMusicPlaylistIds, 40).catch(() => [] as YtTrackMeta[])
       : Promise.resolve([] as YtTrackMeta[]);
@@ -788,11 +793,15 @@ router.get("/ytmusic/home", async (req, res): Promise<void> => {
     // returns empty sections — falling back to the previous good pool instead.
     const totalNew = trendingPool.length + topChartsPool.length + forYouPool.length + newReleasesPool.length
       + trendingForYouPool.length + rediscoverPool.length + risingPool.length + moodMixPool.length;
-    if (totalNew >= 10 || !cachedPool) {
+    if (totalNew >= 10) {
       responseCacheSet(poolCacheKey, pool, 30 * 60 * 1000);
-    } else {
+    } else if (totalNew > 0 && !cachedPool) {
+      responseCacheSet(poolCacheKey, pool, 2 * 60 * 1000);
+    } else if (cachedPool) {
       console.log(`[HOME] New pool nearly empty (${totalNew} tracks) — reusing cached pool`);
       pool = cachedPool;
+    } else {
+      console.log(`[HOME] New pool empty (0 tracks) — skipping cache`);
     }
   } else {
     console.log(`[HOME] Serving from pool cache`);

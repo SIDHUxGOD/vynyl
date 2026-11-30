@@ -1108,8 +1108,21 @@ export default function Home() {
   const userName = prefs?.name ?? "";
   const avatarUrl = usGetRaw("vynyl-avatar");
 
-  const [feed, setFeed] = useState<HomeFeed | null>(null);
-  const [feedLoading, setFeedLoading] = useState(true);
+  const homeCacheKey = `vynyl_home_feed_${userLanguages.join(",")}_${userArtists.join(",")}_${activeMood?.label ?? ""}`;
+  const getCachedHome = (key: string): { ts: number; data: HomeFeed } | null => {
+    try {
+      const raw = sessionStorage.getItem(key);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed?.data && (parsed.data.trending?.length > 0 || parsed.data.topCharts?.length > 0)) {
+        return parsed;
+      }
+    } catch {}
+    return null;
+  };
+
+  const [feed, setFeed] = useState<HomeFeed | null>(() => getCachedHome(homeCacheKey)?.data ?? null);
+  const [feedLoading, setFeedLoading] = useState<boolean>(() => !getCachedHome(homeCacheKey));
   const [activeMood, setActiveMood] = useState<Mood | null>(null);
   const [discoverSections, setDiscoverSections] = useState<DiscoverSection[]>([]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -1147,9 +1160,24 @@ export default function Home() {
   }, [likedYtTracks]);
   const [showAllLiked, setShowAllLiked] = useState(false);
 
-  // Load home feed — always hit server (server has its own 5-min cache)
+  // Load home feed — instant from sessionStorage cache, background refresh if stale
   useEffect(() => {
-    setFeedLoading(true);
+    const cached = getCachedHome(homeCacheKey);
+    if (cached) {
+      setFeed(cached.data);
+      setFeedLoading(false);
+      // If cached within last 5 minutes, skip redundant network fetch
+      if (Date.now() - cached.ts < 5 * 60 * 1000) {
+        if (cached.data.featured) seenVideoIds.current.add(cached.data.featured.videoId);
+        cached.data.trending?.forEach((t: YtTrackMeta) => seenVideoIds.current.add(t.videoId));
+        cached.data.topCharts?.forEach((t: YtTrackMeta) => seenVideoIds.current.add(t.videoId));
+        cached.data.newReleases?.forEach((t: YtTrackMeta) => seenVideoIds.current.add(t.videoId));
+        return;
+      }
+    } else {
+      setFeedLoading(true);
+    }
+
     const params = new URLSearchParams();
     if (userArtists.length > 0) params.set("artists", userArtists.join(","));
     if (userLanguages.length > 0) params.set("languages", userLanguages.join(","));
@@ -1160,6 +1188,9 @@ export default function Home() {
       .then(data => {
         if (data && !(data as any).error) {
           setFeed(data);
+          if (data.trending?.length > 0 || data.topCharts?.length > 0) {
+            try { sessionStorage.setItem(homeCacheKey, JSON.stringify({ ts: Date.now(), data })); } catch {}
+          }
           if (data.featured) seenVideoIds.current.add(data.featured.videoId);
           data.trending?.forEach((t: YtTrackMeta) => seenVideoIds.current.add(t.videoId));
           data.topCharts?.forEach((t: YtTrackMeta) => seenVideoIds.current.add(t.videoId));
@@ -1443,7 +1474,7 @@ export default function Home() {
         const art = cleanStr(t.artistName || "");
         const title = cleanStr(t.title || "");
         if (!target || (!art && !title)) return false;
-        const targetRegex = new RegExp(`\\b${target.replace(/\\s+/g, "\\\\s+")}\\b`, "i");
+        const targetRegex = new RegExp(`\\b${target.replace(/\s+/g, "\\s+")}\\b`, "i");
         if (targetRegex.test(art) || targetRegex.test(title)) return true;
         if (tokens.length > 1) {
           return tokens.every(tok => new RegExp(`\\b${tok}\\b`, "i").test(art)) ||
@@ -1616,6 +1647,9 @@ export default function Home() {
       if (r.ok) {
         const data: HomeFeed = await r.json();
         setFeed(data);
+        if (data.trending?.length > 0 || data.topCharts?.length > 0) {
+          try { sessionStorage.setItem(homeCacheKey, JSON.stringify({ ts: Date.now(), data })); } catch {}
+        }
         if (data.featured) seenVideoIds.current.add(data.featured.videoId);
         data.trending?.forEach((t: YtTrackMeta) => seenVideoIds.current.add(t.videoId));
         data.topCharts?.forEach((t: YtTrackMeta) => seenVideoIds.current.add(t.videoId));
@@ -1735,7 +1769,9 @@ export default function Home() {
       </motion.div>
 
       {/* ── FEATURED HERO CAROUSEL (Trending cards right after Tune Your Vibe) ────────────────── */}
-      {trending.length > 0 && (
+      {(trending.length > 0 || topCharts.length > 0 || quickPicks.length > 0) && (() => {
+        const heroTracks = trending.length > 0 ? trending : (topCharts.length > 0 ? topCharts : quickPicks);
+        return (
         <motion.div
           initial={{ opacity: 0, scale: 0.975 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -1743,12 +1779,12 @@ export default function Home() {
           className="-mx-4 sm:mx-0 overflow-hidden pt-1"
         >
           <Carousel gap={16}>
-            {trending.slice(0, 10).map((track, idx) => (
+            {heroTracks.slice(0, 10).map((track, idx) => (
               <div 
                 key={`hero-${track.videoId}-${idx}`}
                 className="relative rounded-2xl overflow-hidden cursor-pointer group shadow-2xl flex-shrink-0 border border-white/[0.08]"
                 style={{ height: 170, width: "calc(100vw - 3rem)", maxWidth: "850px", marginLeft: idx === 0 ? "16px" : 0, background: generateGradient(track.title) }}
-                onClick={() => playYtTrack(track, trending)}
+                onClick={() => playYtTrack(track, heroTracks)}
               >
                 {/* Ambient blur background */}
                 {track.artworkUrl && (
@@ -1802,13 +1838,20 @@ export default function Home() {
             ))}
           </Carousel>
         </motion.div>
-      )}
+        );
+      })()}
 
       {/* ── DAILY MIXES (Right after Trending cards, updates on refresh) ──────────────────── */}
       <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, delay: 0.12 }}>
         <SectionHeader title="Daily Mixes" subtitle="Curated for this moment" icon={Disc3} accent="text-primary" />
         <Carousel gap={10}>
-          {dailyMixes.map((mix, i) => <DailyMixCard key={`${mix.title}-${i}-${dailyMixNonce}`} mix={mix} tracks={trending.slice(((i + dailyMixNonce) * 2) % Math.max(1, trending.length), (((i + dailyMixNonce) * 2) % Math.max(1, trending.length)) + 4)} />)}
+          {dailyMixes.map((mix, i) => {
+            const pool = trending.length > 0 ? trending : quickPicks;
+            const mixTracks = pool.length > 0
+              ? [0, 1, 2, 3].map(k => pool[((i + dailyMixNonce) * 2 + k) % pool.length])
+              : [];
+            return <DailyMixCard key={`${mix.title}-${i}-${dailyMixNonce}`} mix={mix} tracks={mixTracks} />;
+          })}
         </Carousel>
       </motion.section>
 
@@ -2100,8 +2143,8 @@ export default function Home() {
         </motion.section>
       )}
 
-      {/* New Releases — fresh tracks in user's preferred languages */}
-      {newReleasesTracks.length > 0 && (
+      {/* New Releases — fresh tracks in user's preferred languages (only if top New Releases didn't render) */}
+      {newReleases.length === 0 && newReleasesTracks.length > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}

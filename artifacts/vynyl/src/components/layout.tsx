@@ -111,14 +111,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       if (item.href === "/") handleDiscoverTap();
                     }}
                     className={cn(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200",
+                      "relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-200",
                       active
-                        ? "bg-primary/12 text-primary shadow-sm"
+                        ? "text-primary"
                         : "text-muted-foreground hover:text-foreground hover:bg-white/5"
                     )}>
-                    <item.icon className={cn("w-4 h-4 flex-shrink-0", active && "text-primary")} />
-                    {item.label}
-                    {active && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />}
+                    {active && (
+                      <motion.div
+                        layoutId="desktopNavActivePill"
+                        transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-primary/12 shadow-sm pointer-events-none"
+                      />
+                    )}
+                    <item.icon className={cn("w-4 h-4 flex-shrink-0 relative z-10", active && "text-primary")} />
+                    <span className="relative z-10">{item.label}</span>
+                    {active && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary relative z-10" />}
                   </Link>
                 );
               })}
@@ -207,9 +214,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div id="main-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-hide pb-32 md:pb-24">
           <motion.div
             key={location}
-            initial={{ opacity: 0, y: 12, scale: 0.992 }}
+            initial={{ opacity: 0, y: 14, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             style={{ willChange: "transform, opacity" }}
             className="max-w-7xl mx-auto p-4 md:p-8"
           >
@@ -230,6 +237,33 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div className="flex items-center justify-between gap-1">
               {navItems.map(item => {
                 const active = location === item.href || (item.href !== "/" && location.startsWith(item.href));
+                const inner = (
+                  <div
+                    className={cn(
+                      "relative flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-full transition-colors duration-200",
+                      active ? "text-primary-foreground" : "text-white/50 hover:text-white hover:bg-white/5"
+                    )}
+                  >
+                    {active && (
+                      <motion.div
+                        layoutId="mobileNavActivePill"
+                        transition={{ type: "spring", stiffness: 460, damping: 32, mass: 0.8 }}
+                        className="absolute inset-0 rounded-full bg-primary shadow-lg shadow-primary/30 pointer-events-none"
+                      />
+                    )}
+                    <item.icon className={cn("w-5 h-5 relative z-10 transition-transform duration-200", active && "fill-current scale-105")} strokeWidth={active ? 2.5 : 2} />
+                    {active && (
+                      <motion.span
+                        initial={{ opacity: 0, width: 0 }}
+                        animate={{ opacity: 1, width: "auto" }}
+                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                        className="text-[13px] font-bold tracking-wide overflow-hidden whitespace-nowrap relative z-10"
+                      >
+                        {item.label}
+                      </motion.span>
+                    )}
+                  </div>
+                );
                 if (item.href === "/") {
                   return (
                     <button
@@ -241,20 +275,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                           navigate("/");
                         }
                       }}
-                      className={cn("flex items-center justify-center transition-all duration-300", active ? "flex-[1.3]" : "flex-1")}>
-                      <div 
-                        className={cn(
-                          "flex items-center justify-center gap-2 px-3 py-2.5 rounded-full transition-all duration-300",
-                          active ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30" : "text-white/50 hover:text-white hover:bg-white/5"
-                        )}
-                      >
-                        <item.icon className={cn("w-5 h-5", active ? "fill-current" : "")} strokeWidth={active ? 2.5 : 2} />
-                        {active && (
-                          <span className="text-[13px] font-bold tracking-wide overflow-hidden whitespace-nowrap">
-                            {item.label}
-                          </span>
-                        )}
-                      </div>
+                      className={cn("flex items-center justify-center transition-all duration-300", active ? "flex-[1.35]" : "flex-1")}>
+                      {inner}
                     </button>
                   );
                 }
@@ -262,20 +284,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={cn("flex items-center justify-center transition-all duration-300", active ? "flex-[1.3]" : "flex-1")}>
-                    <div 
-                      className={cn(
-                        "flex items-center justify-center gap-2 px-3 py-2.5 rounded-full transition-all duration-300",
-                        active ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30" : "text-white/50 hover:text-white hover:bg-white/5"
-                      )}
-                    >
-                      <item.icon className={cn("w-5 h-5", active ? "fill-current" : "")} strokeWidth={active ? 2.5 : 2} />
-                      {active && (
-                        <span className="text-[13px] font-bold tracking-wide overflow-hidden whitespace-nowrap">
-                          {item.label}
-                        </span>
-                      )}
-                    </div>
+                    className={cn("flex items-center justify-center transition-all duration-300", active ? "flex-[1.35]" : "flex-1")}>
+                    {inner}
                   </Link>
                 );
               })}
